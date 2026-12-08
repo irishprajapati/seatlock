@@ -310,6 +310,17 @@ input:focus {
   border-color: var(--accent);
 }
 
+/* admin form */
+.form-card {
+  max-width: 620px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
 /* alerts */
 .alert {
   border-radius: 10px;
@@ -527,6 +538,9 @@ input:focus {
 @media (max-width: 560px) {
   .topbar {
     flex-wrap: wrap;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
   }
   .row-label {
     width: 2.6rem;

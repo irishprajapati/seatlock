@@ -67,10 +67,4 @@ public class BookingController {
                                                     @AuthenticationPrincipal Jwt jwt) {
         return bookingService.myBookings(CurrentUser.id(jwt), page, size);
     }
-
-    @GetMapping("/bookings/{bookingId}")
-    @Operation(summary = "Get one of my bookings")
-    public BookingResponse getBooking(@PathVariable long bookingId, @AuthenticationPrincipal Jwt jwt) {
-        return bookingService.getBooking(bookingId, CurrentUser.id(jwt));
-    }
 }

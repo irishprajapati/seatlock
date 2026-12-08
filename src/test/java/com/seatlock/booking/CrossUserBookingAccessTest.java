@@ -1,6 +1,8 @@
 package com.seatlock.booking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,6 +34,9 @@ import org.springframework.test.web.servlet.MockMvc;
  * Ownership is enforced at the query level ({@code where user_id = :userId}), so another user's
  * booking id is simply not found - 404 rather than 403, which avoids confirming that the id exists.
  * <p>
+ * The write paths are what matter: a foreign confirm or cancel must neither change the booking nor
+ * touch the seat it holds. Reads are covered by the owner-scoped list, which is asserted last.
+ * <p>
  * {@code jwt()} from spring-security-test installs a real {@code JwtAuthenticationToken}, so the
  * production filter chain runs without minting tokens through the login endpoint.
  */
@@ -54,41 +59,59 @@ class CrossUserBookingAccessTest extends IntegrationTest {
     private JdbcTemplate jdbc;
 
     @Test
-    void anotherUserCannotReadConfirmOrCancelMyBooking() throws Exception {
+    void anotherUserCannotConfirmOrCancelMyBooking() throws Exception {
         User admin = user(Role.ADMIN);
         User owner = user(Role.USER);
         User intruder = user(Role.USER);
         long eventId = eventService.create(new CreateEventRequest(
-                "Ownership", "Lab", Instant.now().plus(5, ChronoUnit.DAYS), 1, 2, new BigDecimal("10.00")),
+                "Ownership", "Lab", Instant.now().plus(5, ChronoUnit.DAYS), 2, 2, new BigDecimal("10.00")),
                 admin.getId()).id();
-        long seatId = jdbcSeatId(eventId);
 
-        BookingResponse booking = bookingService.hold(eventId, new HoldSeatsRequest(List.of(seatId)), owner.getId());
+        long seatToConfirm = jdbcSeatId(eventId, 1, 1);
+        long seatToCancel = jdbcSeatId(eventId, 1, 2);
+        BookingResponse confirmable = bookingService.hold(
+                eventId, new HoldSeatsRequest(List.of(seatToConfirm)), owner.getId());
+        BookingResponse cancellable = bookingService.hold(
+                eventId, new HoldSeatsRequest(List.of(seatToCancel)), owner.getId());
 
-        mvc.perform(get("/api/v1/bookings/{id}", booking.id()).with(as(intruder)))
+        // Confirm: the intruder's attempt is a 404 and leaves the hold and its seat alone.
+        mvc.perform(post("/api/v1/bookings/{id}/confirm", confirmable.id()).with(as(intruder)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
-        mvc.perform(post("/api/v1/bookings/{id}/confirm", booking.id()).with(as(intruder)))
-                .andExpect(status().isNotFound());
-        mvc.perform(delete("/api/v1/bookings/{id}", booking.id()).with(as(intruder)))
-                .andExpect(status().isNotFound());
+        assertThat(seatStatus(seatToConfirm)).isEqualTo("HELD");
 
-        // The seat is untouched by the failed attempts, and the owner can still cancel.
-        assertThat(seatStatus(seatId)).isEqualTo("HELD");
-        mvc.perform(delete("/api/v1/bookings/{id}", booking.id()).with(as(owner)))
+        mvc.perform(post("/api/v1/bookings/{id}/confirm", confirmable.id()).with(as(owner)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(confirmable.id()))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+        assertThat(seatStatus(seatToConfirm)).isEqualTo("BOOKED");
+
+        // Cancel: same rule, and the failed attempt must not release the seat back to the pool.
+        mvc.perform(delete("/api/v1/bookings/{id}", cancellable.id()).with(as(intruder)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+        assertThat(seatStatus(seatToCancel)).isEqualTo("HELD");
+
+        mvc.perform(delete("/api/v1/bookings/{id}", cancellable.id()).with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(cancellable.id()))
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
-        assertThat(seatStatus(seatId)).isEqualTo("AVAILABLE");
+        assertThat(seatStatus(seatToCancel)).isEqualTo("AVAILABLE");
 
-        // And the cancelled booking still belongs to its owner.
-        mvc.perform(get("/api/v1/bookings/{id}", booking.id()).with(as(owner)))
+        // Reads are owner-scoped too: the list is the only read path, and it shows each side its own.
+        mvc.perform(get("/api/v1/bookings").with(as(intruder)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(booking.id()));
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/v1/bookings").with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].eventId", everyItem(is((int) eventId))));
     }
 
-    private long jdbcSeatId(long eventId) {
+    private long jdbcSeatId(long eventId, int row, int number) {
         return jdbc.queryForObject(
-                "select id from seats where event_id = ? and seat_row = 1 and seat_number = 1", Long.class, eventId);
+                "select id from seats where event_id = ? and seat_row = ? and seat_number = ?",
+                Long.class, eventId, row, number);
     }
 
     private String seatStatus(long seatId) {

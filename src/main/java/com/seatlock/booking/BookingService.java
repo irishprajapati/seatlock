@@ -208,13 +208,6 @@ public class BookingService {
                 seatIdsByBooking.getOrDefault(booking.getId(), List.of()))));
     }
 
-    @Transactional(readOnly = true)
-    public BookingResponse getBooking(long bookingId, long userId) {
-        Booking booking = bookings.findByIdAndUserId(bookingId, userId)
-                .orElseThrow(() -> ApiException.notFound("Booking " + bookingId + " was not found."));
-        return toResponse(booking);
-    }
-
     /** Locks seats in id order - the single ordering rule every writer follows. */
     private List<Seat> lockSeats(Collection<Long> seatIds) {
         if (seatIds.isEmpty()) {

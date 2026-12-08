@@ -51,8 +51,7 @@ export default function EventsPage({ onOpenSeats }: Props) {
         <div className="card empty">
           <p>No upcoming events yet.</p>
           <p className="muted">
-            Sign in as an admin and create one at <code>POST /api/v1/admin/events</code>, or use
-            Swagger UI.
+            An admin can create one with <strong>New event</strong> in the top bar.
           </p>
         </div>
       ) : (

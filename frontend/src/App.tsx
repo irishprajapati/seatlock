@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { useAuth } from './auth';
 import AuthPage from './pages/AuthPage';
 import BookingsPage from './pages/BookingsPage';
+import CreateEventPage from './pages/CreateEventPage';
 import EventsPage from './pages/EventsPage';
 import SeatMapPage from './pages/SeatMapPage';
 
-type View = { name: 'events' } | { name: 'seats'; eventId: number } | { name: 'bookings' };
+type View =
+  | { name: 'events' }
+  | { name: 'seats'; eventId: number }
+  | { name: 'bookings' }
+  | { name: 'create' };
 
 export default function App() {
   const { user, booting, logout } = useAuth();
@@ -34,6 +39,14 @@ export default function App() {
           Seat<span>Lock</span>
         </button>
         <div className="row gap">
+          {user.role === 'ADMIN' && (
+            <button
+              className={view.name === 'create' ? 'nav-link active' : 'nav-link'}
+              onClick={() => setView({ name: 'create' })}
+            >
+              New event
+            </button>
+          )}
           <button
             className={view.name === 'bookings' ? 'nav-link active' : 'nav-link'}
             onClick={() => setView({ name: 'bookings' })}
@@ -62,6 +75,12 @@ export default function App() {
           />
         )}
         {view.name === 'bookings' && <BookingsPage />}
+        {view.name === 'create' && (
+          <CreateEventPage
+            onOpenSeats={(eventId) => setView({ name: 'seats', eventId })}
+            onBack={() => setView({ name: 'events' })}
+          />
+        )}
       </main>
     </div>
   );

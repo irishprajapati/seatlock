@@ -17,10 +17,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = "event")
     Page<Booking> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
 
-    /** Owner-scoped lookup: another user's booking id simply does not exist for this caller. */
-    @EntityGraph(attributePaths = "event")
-    Optional<Booking> findByIdAndUserId(Long id, Long userId);
-
     /**
      * Locks the booking row so confirm, cancel and the sweeper are serialised per booking.
      * This is always the first lock a transaction takes.

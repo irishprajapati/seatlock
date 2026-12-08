@@ -244,7 +244,6 @@ Everything is read from the environment; `.env` is git-ignored and no secret is 
 | POST | `/api/v1/bookings/{id}/confirm` | owner | confirm a hold (idempotent) |
 | DELETE | `/api/v1/bookings/{id}` | owner | cancel a hold |
 | GET | `/api/v1/bookings?page=0&size=20` | user | my bookings, newest first |
-| GET | `/api/v1/bookings/{id}` | owner | one booking |
 
 Errors are always RFC 9457 `application/problem+json`; validation failures add an `errors` map.
 
@@ -290,6 +289,7 @@ Screens:
 | Sign in / Create account | `POST /auth/login`, `/auth/register`; the JWT is kept in `localStorage` and validated on reload with `GET /auth/me` |
 | Events | paginated public listing |
 | Seat map | colour-coded grid, pick up to 6 seats, hold, live countdown, confirm or release |
+| New event | admin only (hidden for `USER`); posts to `/api/v1/admin/events`, server generates the seats, 403 is still enforced server-side |
 | My bookings | own bookings with status, countdown for live holds, confirm/release |
 
 A 409 from a hold means somebody else won the seat: the map reloads so the grid shows the truth
