@@ -2,8 +2,6 @@ package com.seatlock.support;
 
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -34,17 +32,5 @@ public abstract class IntegrationTest {
 
     static {
         POSTGRES.start();
-    }
-
-    /**
-     * Explicit fallback wiring. {@link ServiceConnection} already points the datasource at the
-     * container; declaring the properties as well keeps the tests correct even if that discovery
-     * ever stops matching, and makes the dependency impossible to miss.
-     */
-    @DynamicPropertySource
-    static void datasourceProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
     }
 }

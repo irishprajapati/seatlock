@@ -76,11 +76,9 @@ public class BookingService {
             throw ApiException.badRequest(
                     "A hold can contain at most " + holdProperties.maxSeatsPerHold() + " seats.");
         }
-        List<Long> orderedSeatIds = requested.stream().sorted().toList();
-
         // Lock order step 2: seats, ascending by id, within this event only.
-        List<Seat> locked = seats.lockByIdsForEvent(eventId, orderedSeatIds);
-        if (locked.size() != orderedSeatIds.size()) {
+        List<Seat> locked = seats.lockByIdsForEvent(eventId, requested.stream().sorted().toList());
+        if (locked.size() != requested.size()) {
             throw ApiException.notFound("One or more seats do not belong to event " + eventId + ".");
         }
 
@@ -127,7 +125,7 @@ public class BookingService {
         List<BookingSeat> links = locked.stream().map(seat -> new BookingSeat(booking, seat)).toList();
         bookingSeats.saveAll(links);
 
-        return BookingResponse.from(booking, seatIdsOf(locked));
+        return BookingResponse.from(booking, locked.stream().map(Seat::getId).toList());
     }
 
     /**
@@ -148,11 +146,11 @@ public class BookingService {
             throw ApiException.conflict("Booking is " + booking.getStatus() + " and cannot be confirmed.");
         }
         Instant now = Instant.now();
-        if (!booking.getExpiresAt().isAfter(now)) {
+        if (booking.isHoldExpiredAt(now)) {
             throw ApiException.conflict("This hold expired at " + booking.getExpiresAt() + " and cannot be confirmed.");
         }
 
-        List<Long> seatIds = sortedCopy(bookingSeats.findActiveSeatIds(bookingId));
+        List<Long> seatIds = bookingSeats.findActiveSeatIds(bookingId);
         List<Seat> locked = lockSeats(seatIds);
         List<Long> stillOwned = bookingSeats.findActiveSeatIds(bookingId);
         if (!stillOwned.containsAll(seatIds)) {
@@ -184,7 +182,7 @@ public class BookingService {
             throw ApiException.conflict("This hold already expired.");
         }
 
-        List<Seat> locked = lockSeats(sortedCopy(bookingSeats.findActiveSeatIds(bookingId)));
+        List<Seat> locked = lockSeats(bookingSeats.findActiveSeatIds(bookingId));
         // Re-read under the seat locks: a sweeper or a reclaim may have taken ownership meanwhile.
         List<Long> stillOwned = bookingSeats.findActiveSeatIds(bookingId);
         bookingSeats.deactivateByBookingId(bookingId);
@@ -222,7 +220,7 @@ public class BookingService {
         if (seatIds.isEmpty()) {
             return List.of();
         }
-        return seats.lockByIds(sortedCopy(seatIds));
+        return seats.lockByIds(seatIds.stream().sorted().toList());
     }
 
     private Map<Long, Instant> activeHoldsBySeatId(List<Seat> locked) {
@@ -244,16 +242,4 @@ public class BookingService {
         return BookingResponse.from(booking, seatIds);
     }
 
-    private static List<Long> sortedCopy(Collection<Long> seatIds) {
-        return seatIds.stream().sorted().toList();
-    }
-
-    private static List<Long> seatIdsOf(List<Seat> seats) {
-        return seats.stream()
-                .sorted((a, b) -> a.getSeatRow() != b.getSeatRow()
-                        ? Integer.compare(a.getSeatRow(), b.getSeatRow())
-                        : Integer.compare(a.getSeatNumber(), b.getSeatNumber()))
-                .map(Seat::getId)
-                .toList();
-    }
 }

@@ -1,11 +1,7 @@
 target/
 .git/
-.gitignore
-.idea/
-.vscode/
 .env
 .env.local
-*.md
-!README.md
-Dockerfile
+.idea/
+.vscode/
 docker-compose.yml

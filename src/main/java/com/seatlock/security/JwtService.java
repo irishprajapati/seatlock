@@ -45,7 +45,6 @@ public class JwtService {
 
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String value = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        long expiresInSeconds = Duration.between(issuedAt, expiresAt).toSeconds();
-        return new IssuedToken(value, expiresInSeconds, expiresAt);
+        return new IssuedToken(value, Duration.between(issuedAt, expiresAt).toSeconds());
     }
 }

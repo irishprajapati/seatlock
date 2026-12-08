@@ -97,16 +97,12 @@
             <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Testcontainers 2.x renamed the module org.testcontainers:postgresql -> testcontainers-postgresql
-             and moved @Testcontainers/@Container into their own module -->
+        <!-- Testcontainers 2.x renamed the module org.testcontainers:postgresql -> testcontainers-postgresql.
+             The @Testcontainers JUnit extension lives in a separate module and is intentionally absent:
+             the tests use the singleton-container pattern, started in a static initialiser. -->
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

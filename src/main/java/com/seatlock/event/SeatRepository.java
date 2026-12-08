@@ -10,8 +10,6 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
 
     List<Seat> findByEventIdOrderBySeatRowAscSeatNumberAsc(Long eventId);
 
-    long countByEventIdAndStatus(Long eventId, SeatStatus status);
-
     /**
      * The lock of the whole design: {@code SELECT ... FOR UPDATE} over the requested seats,
      * ordered by id so every transaction queues in the same order.
