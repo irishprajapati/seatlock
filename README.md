@@ -272,6 +272,29 @@ curl -s -X POST $BASE/api/v1/events/1/holds -H "Authorization: Bearer $USER" \
 curl -s -X POST $BASE/api/v1/bookings/1/confirm -H "Authorization: Bearer $USER"
 ```
 
+## 6b. Frontend (React + Vite + TypeScript)
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://127.0.0.1:5173
+```
+
+The dev server proxies `/api` to `http://127.0.0.1:8081`, so the browser only ever talks to one
+origin and the backend needs no CORS configuration. Start the backend first.
+
+Screens:
+
+| Screen | What it does |
+|---|---|
+| Sign in / Create account | `POST /auth/login`, `/auth/register`; the JWT is kept in `localStorage` and validated on reload with `GET /auth/me` |
+| Events | paginated public listing |
+| Seat map | colour-coded grid, pick up to 6 seats, hold, live countdown, confirm or release |
+| My bookings | own bookings with status, countdown for live holds, confirm/release |
+
+A 409 from a hold means somebody else won the seat: the map reloads so the grid shows the truth
+instead of a stale `AVAILABLE`. `npm run build` runs `tsc --noEmit` and a production Vite build.
+
 ## 7. Tests
 
 ```bash

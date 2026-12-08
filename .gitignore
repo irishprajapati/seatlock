@@ -2,6 +2,10 @@ target/
 build/
 *.class
 
+node_modules/
+dist/
+.vite/
+
 .idea/
 *.iml
 .vscode/
