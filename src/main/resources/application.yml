@@ -58,6 +58,7 @@ app:
     ttl: ${HOLD_TTL:PT5M}
     max-seats-per-hold: ${MAX_SEATS_PER_HOLD:6}
     expiry-sweep-interval: ${HOLD_SWEEP_INTERVAL:PT30S}
+    sweeper-enabled: ${HOLD_SWEEPER_ENABLED:true}
   bootstrap:
     admin:
       email: ${ADMIN_EMAIL:}
