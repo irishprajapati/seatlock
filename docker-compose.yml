@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: seatlock-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-seatlock}
+      POSTGRES_USER: ${DB_USER:-seatlock}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-seatlock}
+    ports:
+      # Host port 5433 by default: a Postgres installed on the machine usually owns 5432.
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - seatlock-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-seatlock} -d ${DB_NAME:-seatlock}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  seatlock-pgdata:
