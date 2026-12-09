@@ -24,7 +24,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
@@ -54,9 +53,6 @@ class CrossUserBookingAccessTest extends IntegrationTest {
 
     @Autowired
     private UserRepository users;
-
-    @Autowired
-    private JdbcTemplate jdbc;
 
     @Test
     void anotherUserCannotConfirmOrCancelMyBooking() throws Exception {
@@ -106,16 +102,6 @@ class CrossUserBookingAccessTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.content[*].eventId", everyItem(is((int) eventId))));
-    }
-
-    private long jdbcSeatId(long eventId, int row, int number) {
-        return jdbc.queryForObject(
-                "select id from seats where event_id = ? and seat_row = ? and seat_number = ?",
-                Long.class, eventId, row, number);
-    }
-
-    private String seatStatus(long seatId) {
-        return jdbc.queryForObject("select status from seats where id = ?", String.class, seatId);
     }
 
     private static JwtRequestPostProcessor as(User user) {

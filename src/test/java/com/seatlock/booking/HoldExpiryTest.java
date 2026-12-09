@@ -20,7 +20,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Expiry rules, exercised without waiting five minutes and without relying on the scheduler:
@@ -42,15 +41,12 @@ class HoldExpiryTest extends IntegrationTest {
     @Autowired
     private UserRepository users;
 
-    @Autowired
-    private JdbcTemplate jdbc;
-
     @Test
     void expiredHoldCannotBeConfirmedEvenBeforeTheSweeperRuns() {
         User admin = user(Role.ADMIN);
         User buyer = user(Role.USER);
         long eventId = event(admin);
-        long seatId = seatId(eventId);
+        long seatId = jdbcSeatId(eventId, 1, 1);
         BookingResponse hold = bookingService.hold(eventId, request(seatId), buyer.getId());
 
         ageHoldIntoThePast(hold.id());
@@ -76,7 +72,7 @@ class HoldExpiryTest extends IntegrationTest {
         User first = user(Role.USER);
         User second = user(Role.USER);
         long eventId = event(admin);
-        long seatId = seatId(eventId);
+        long seatId = jdbcSeatId(eventId, 1, 1);
 
         BookingResponse staleHold = bookingService.hold(eventId, request(seatId), first.getId());
         ageHoldIntoThePast(staleHold.id());
@@ -111,17 +107,8 @@ class HoldExpiryTest extends IntegrationTest {
                 "Expiry Lab", "Lab", Instant.now().plus(10, ChronoUnit.DAYS), 2, 2, PRICE), admin.getId()).id();
     }
 
-    private long seatId(long eventId) {
-        return jdbc.queryForObject(
-                "select id from seats where event_id = ? and seat_row = 1 and seat_number = 1", Long.class, eventId);
-    }
-
     private String bookingStatus(long bookingId) {
         return jdbc.queryForObject("select status from bookings where id = ?", String.class, bookingId);
-    }
-
-    private String seatStatus(long seatId) {
-        return jdbc.queryForObject("select status from seats where id = ?", String.class, seatId);
     }
 
     private static HoldSeatsRequest request(long seatId) {

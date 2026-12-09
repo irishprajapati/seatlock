@@ -12,8 +12,7 @@ public record EventResponse(
         int rowCount,
         int seatsPerRow,
         int totalSeats,
-        BigDecimal price,
-        Instant createdAt) {
+        BigDecimal price) {
 
     public static EventResponse from(Event event) {
         return new EventResponse(
@@ -24,7 +23,6 @@ public record EventResponse(
                 event.getRowCount(),
                 event.getSeatsPerRow(),
                 event.totalSeats(),
-                event.getPrice(),
-                event.getCreatedAt());
+                event.getPrice());
     }
 }

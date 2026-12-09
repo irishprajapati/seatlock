@@ -4,12 +4,16 @@ import { ApiError, api, type Event } from '../api';
 import { errorMessage, formatAmount, formatDateTime } from '../format';
 
 interface Props {
-  onOpenSeats: (eventId: number) => void;
   onBack: () => void;
 }
 
 const MAX_ROWS = 100;
 const MAX_SEATS_PER_ROW = 100;
+
+/** Defaults for a new event; also the values "Create another" goes back to. */
+const DEFAULT_ROWS = '10';
+const DEFAULT_SEATS_PER_ROW = '12';
+const DEFAULT_PRICE = '49.50';
 
 /** "2027-03-14T19:30" - what <input type="datetime-local"> wants. */
 function toLocalInput(date: Date): string {
@@ -26,13 +30,13 @@ function defaultStart(): string {
   return toLocalInput(start);
 }
 
-export default function CreateEventPage({ onOpenSeats, onBack }: Props) {
+export default function CreateEventPage({ onBack }: Props) {
   const [name, setName] = useState('');
   const [venue, setVenue] = useState('');
   const [startsAt, setStartsAt] = useState(defaultStart);
-  const [rows, setRows] = useState('10');
-  const [seatsPerRow, setSeatsPerRow] = useState('12');
-  const [price, setPrice] = useState('49.50');
+  const [rows, setRows] = useState(DEFAULT_ROWS);
+  const [seatsPerRow, setSeatsPerRow] = useState(DEFAULT_SEATS_PER_ROW);
+  const [price, setPrice] = useState(DEFAULT_PRICE);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<Event | null>(null);
@@ -66,6 +70,18 @@ export default function CreateEventPage({ onOpenSeats, onBack }: Props) {
     }
   }
 
+  /** Back to an empty form: the defaults of a first visit, with no leftover error. */
+  function resetForm() {
+    setCreated(null);
+    setName('');
+    setVenue('');
+    setStartsAt(defaultStart());
+    setRows(DEFAULT_ROWS);
+    setSeatsPerRow(DEFAULT_SEATS_PER_ROW);
+    setPrice(DEFAULT_PRICE);
+    setError(null);
+  }
+
   if (created) {
     return (
       <section className="stack">
@@ -89,21 +105,10 @@ export default function CreateEventPage({ onOpenSeats, onBack }: Props) {
         </div>
 
         <div className="row gap">
-          <button className="button primary" onClick={() => onOpenSeats(created.id)}>
-            Choose seats
-          </button>
-          <button className="button" onClick={onBack}>
+          <button className="button primary" onClick={onBack}>
             Back to events
           </button>
-          <button
-            className="button ghost"
-            onClick={() => {
-              setCreated(null);
-              setName('');
-              setVenue('');
-              setStartsAt(defaultStart());
-            }}
-          >
+          <button className="button ghost" onClick={resetForm}>
             Create another
           </button>
         </div>
@@ -195,9 +200,7 @@ export default function CreateEventPage({ onOpenSeats, onBack }: Props) {
         </label>
 
         <p className="hint">
-          {Number.isFinite(seatCount) && seatCount > 0
-            ? `${seatCount} seats will be created.`
-            : 'Enter rows and seats per row.'}
+          {seatCount > 0 ? `${seatCount} seats will be created.` : 'Enter rows and seats per row.'}
         </p>
 
         {error && <div className="alert error">{error}</div>}

@@ -47,9 +47,6 @@ public class EventService {
      */
     @Transactional
     public EventResponse create(CreateEventRequest request, long adminId) {
-        if (!request.startsAt().isAfter(Instant.now())) {
-            throw ApiException.badRequest("Event start time must be in the future.");
-        }
         User admin = users.findById(adminId)
                 .orElseThrow(() -> ApiException.unauthorized("The authenticated account no longer exists."));
 

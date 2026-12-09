@@ -76,10 +76,7 @@ export default function App() {
         )}
         {view.name === 'bookings' && <BookingsPage />}
         {view.name === 'create' && (
-          <CreateEventPage
-            onOpenSeats={(eventId) => setView({ name: 'seats', eventId })}
-            onBack={() => setView({ name: 'events' })}
-          />
+          <CreateEventPage onBack={() => setView({ name: 'events' })} />
         )}
       </main>
     </div>

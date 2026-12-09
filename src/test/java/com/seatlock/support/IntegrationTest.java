@@ -1,7 +1,9 @@
 package com.seatlock.support;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -32,5 +34,19 @@ public abstract class IntegrationTest {
 
     static {
         POSTGRES.start();
+    }
+
+    @Autowired
+    protected JdbcTemplate jdbc;
+
+    /** Seat id from the generated grid, addressed the way a user sees it: row and number. */
+    protected long jdbcSeatId(long eventId, int row, int number) {
+        return jdbc.queryForObject(
+                "select id from seats where event_id = ? and seat_row = ? and seat_number = ?",
+                Long.class, eventId, row, number);
+    }
+
+    protected String seatStatus(long seatId) {
+        return jdbc.queryForObject("select status from seats where id = ?", String.class, seatId);
     }
 }
