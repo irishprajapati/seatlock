@@ -322,7 +322,18 @@ docker run --rm -p 8080:8080 --network host \
 ```
 
 Multi-stage: Maven + JDK 21 build stage, JRE 21 Alpine runtime, non-root user, `MaxRAMPercentage` so
-the JVM respects container limits. Not deployed anywhere.
+the JVM respects container limits.
+
+### Hosted demo
+
+`render.yaml` is a Render Blueprint: one free Docker web service (`seatlock-api`) plus one free
+Render Postgres. Apply it from `https://render.com/deploy?repo=https://github.com/irishprajapati/seatlock`.
+Render generates `JWT_SECRET` and `ADMIN_PASSWORD`; read the admin password from the service's
+Environment tab. The free plan spins down after 15 idle minutes (about a minute to wake) and the free
+database is deleted after 30 days.
+
+`frontend/vercel.json` proxies `/api` and `/actuator` from the deployed Vercel site to that Render URL,
+so the browser keeps one origin and the API needs no CORS configuration.
 
 ## 9. Layout
 

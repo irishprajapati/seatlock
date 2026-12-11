@@ -1,0 +1,53 @@
+# Render Blueprint: one free Docker web service + one free Render Postgres.
+# Apply it at https://render.com/deploy?repo=https://github.com/irishprajapati/seatlock
+# No secret is stored here: Render generates the JWT secret and the admin password.
+
+databases:
+  - name: seatlock-db
+    databaseName: seatlock
+    user: seatlock
+    plan: free
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: seatlock-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: seatlock-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: seatlock-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: seatlock-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: seatlock-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: seatlock-db
+          property: password
+      # The free instance has 512 MB of RAM. A smaller heap keeps the JVM inside it.
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx300m -Xss512k -XX:+UseSerialGC
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ISSUER
+        value: seatlock
+      - key: ADMIN_EMAIL
+        value: admin@seatlock.example
+      - key: ADMIN_PASSWORD
+        generateValue: true
